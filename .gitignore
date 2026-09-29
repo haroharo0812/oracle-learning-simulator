@@ -1,0 +1,30 @@
+# ===== 作り直せるもの (ビルド生成物・依存パッケージ) =====
+node_modules/
+[Bb]in/
+[Oo]bj/
+publish/
+dist/
+.vs/
+*.user
+*.suo
+__pycache__/
+.venv/
+venv/
+[Tt]est[Rr]esults/
+
+# ===== 実行時データ・秘密情報 (共有しない) =====
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.log
+*.pfx
+*.pem
+*.key
+
+# ===== OS・Office の一時ファイル =====
+Thumbs.db
+Desktop.ini
+~$*

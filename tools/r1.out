@@ -1,0 +1,152 @@
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Sep 29 01:31:28 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1514744670)
+
+RMAN> show all;
+2> report schema;
+3> list backup;
+4> backup database;
+5> 
+using target database control file instead of recovery catalog
+RMAN configuration parameters for database with db_unique_name FREE are:
+CONFIGURE RETENTION POLICY TO REDUNDANCY 1; # default
+CONFIGURE BACKUP OPTIMIZATION OFF; # default
+CONFIGURE DEFAULT DEVICE TYPE TO DISK; # default
+CONFIGURE CONTROLFILE AUTOBACKUP ON; # default
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '%F'; # default
+CONFIGURE DEVICE TYPE DISK PARALLELISM 1 BACKUP TYPE TO BACKUPSET; # default
+CONFIGURE DATAFILE BACKUP COPIES FOR DEVICE TYPE DISK TO 1; # default
+CONFIGURE ARCHIVELOG BACKUP COPIES FOR DEVICE TYPE DISK TO 1; # default
+CONFIGURE MAXSETSIZE TO UNLIMITED; # default
+CONFIGURE ENCRYPTION FOR DATABASE OFF; # default
+CONFIGURE ENCRYPTION ALGORITHM 'AES256'; # default
+CONFIGURE COMPRESSION ALGORITHM 'BASIC' AS OF RELEASE 'DEFAULT' OPTIMIZE FOR LOAD TRUE ; # default
+CONFIGURE RMAN OUTPUT TO KEEP FOR 7 DAYS; # default
+CONFIGURE ARCHIVELOG DELETION POLICY TO NONE; # default
+CONFIGURE SNAPSHOT CONTROLFILE NAME TO '/opt/oracle/product/26ai/dbhomeFree/dbs/snapcf_FREE.f'; # default
+
+Report of database schema for database with db_unique_name FREE
+
+List of Permanent Datafiles
+===========================
+File Size(MB) Tablespace           RB segs Datafile Name
+---- -------- -------------------- ------- ------------------------
+1    1070     SYSTEM               YES     /opt/oracle/oradata/FREE/system01.dbf
+2    290      PDB$SEED:SYSTEM      NO      /opt/oracle/oradata/FREE/pdbseed/system01.dbf
+3    610      SYSAUX               NO      /opt/oracle/oradata/FREE/sysaux01.dbf
+4    400      PDB$SEED:SYSAUX      NO      /opt/oracle/oradata/FREE/pdbseed/sysaux01.dbf
+7    7        USERS                NO      /opt/oracle/oradata/FREE/users01.dbf
+9    100      PDB$SEED:UNDOTBS1    NO      /opt/oracle/oradata/FREE/pdbseed/undotbs01.dbf
+11   35       UNDOTBS1             YES     /opt/oracle/oradata/FREE/undotbs01.dbf
+16   290      FREEPDB1:SYSTEM      YES     /opt/oracle/oradata/FREE/FREEPDB1/system01.dbf
+17   400      FREEPDB1:SYSAUX      NO      /opt/oracle/oradata/FREE/FREEPDB1/sysaux01.dbf
+18   100      FREEPDB1:UNDOTBS1    YES     /opt/oracle/oradata/FREE/FREEPDB1/undotbs01.dbf
+19   1        FREEPDB1:USERS       NO      /opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+
+List of Temporary Files
+=======================
+File Size(MB) Tablespace           Maxsize(MB) Tempfile Name
+---- -------- -------------------- ----------- --------------------
+1    20       TEMP                 32767       /opt/oracle/oradata/FREE/temp01.dbf
+2    20       PDB$SEED:TEMP        32767       /opt/oracle/oradata/FREE/pdbseed/temp01.dbf
+3    20       FREEPDB1:TEMP        32767       /opt/oracle/oradata/FREE/FREEPDB1/temp01.dbf
+
+specification does not match any backup in the repository
+
+Starting backup at 29-SEP-26
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=60 device type=DISK
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-03002: failure of backup command at 09/29/2026 01:31:39
+RMAN-06149: cannot BACKUP DATABASE in NOARCHIVELOG mode
+RMAN Client Diagnostic Trace file : /opt/oracle/diag/clients/user_oracle/RMAN_1894522315_116/trace/ora_rman_446_0.trc
+
+Recovery Manager complete.
+=====SQLPLUS
+
+LOG_MODE
+------------
+NOARCHIVELOG
+
+Database closed.
+Database dismounted.
+ORACLE instance shut down.
+ORACLE instance started.
+
+Total System Global Area 1603398928 bytes
+Fixed Size		    5033232 bytes
+Variable Size		  436207616 bytes
+Database Buffers	 1157627904 bytes
+Redo Buffers		    4530176 bytes
+Database mounted.
+=====RMAN2
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Sep 29 01:31:54 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1514744670, not open)
+
+RMAN> backup database;
+2> alter database open;
+3> list backup summary;
+4> 
+Starting backup at 29-SEP-26
+using target database control file instead of recovery catalog
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=197 device type=DISK
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00001 name=/opt/oracle/oradata/FREE/system01.dbf
+input datafile file number=00003 name=/opt/oracle/oradata/FREE/sysaux01.dbf
+input datafile file number=00011 name=/opt/oracle/oradata/FREE/undotbs01.dbf
+input datafile file number=00007 name=/opt/oracle/oradata/FREE/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/01q85hsq_1_1_1 tag=TAG20260929T013209 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:15
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00017 name=/opt/oracle/oradata/FREE/FREEPDB1/sysaux01.dbf
+input datafile file number=00016 name=/opt/oracle/oradata/FREE/FREEPDB1/system01.dbf
+input datafile file number=00018 name=/opt/oracle/oradata/FREE/FREEPDB1/undotbs01.dbf
+input datafile file number=00019 name=/opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/02a95hta_2_1_1 tag=TAG20260929T013209 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:15
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00004 name=/opt/oracle/oradata/FREE/pdbseed/sysaux01.dbf
+input datafile file number=00002 name=/opt/oracle/oradata/FREE/pdbseed/system01.dbf
+input datafile file number=00009 name=/opt/oracle/oradata/FREE/pdbseed/undotbs01.dbf
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/03q95htq_3_1_1 tag=TAG20260929T013209 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:15
+Finished backup at 29-SEP-26
+
+Starting Control File and SPFILE Autobackup at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/c-1514744670-20260929-00 comment=NONE
+Finished Control File and SPFILE Autobackup at 29-SEP-26
+
+Statement processed
+
+
+List of Backups
+===============
+Key     TY LV S Device Type Completion Time #Pieces #Copies Compressed Tag
+------- -- -- - ----------- --------------- ------- ------- ---------- ---
+1       B  F  A DISK        29-SEP-26       1       1       NO         TAG20260929T013209
+2       B  F  A DISK        29-SEP-26       1       1       NO         TAG20260929T013209
+3       B  F  A DISK        29-SEP-26       1       1       NO         TAG20260929T013209
+4       B  F  A DISK        29-SEP-26       1       1       NO         TAG20260929T013257
+
+Recovery Manager complete.

@@ -1,0 +1,145 @@
+
+Session altered.
+
+
+Database altered.
+
+
+     FILE# ONLINE_
+---------- -------
+ERROR
+-----------------------------------------------------------------
+	19 OFFLINE
+FILE NOT FOUND
+
+
+=====RMAN
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Sep 29 01:36:00 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1514744670)
+
+RMAN> restore datafile 19;
+Starting restore at 29-SEP-26
+using target database control file instead of recovery catalog
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=23 device type=DISK
+
+channel ORA_DISK_1: starting datafile backup set restore
+channel ORA_DISK_1: specifying datafile(s) to restore from backup set
+channel ORA_DISK_1: restoring datafile 00019 to /opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+channel ORA_DISK_1: reading from backup piece /opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1
+channel ORA_DISK_1: piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1 tag=TAG20260929T013414
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: restore complete, elapsed time: 00:00:01
+Finished restore at 29-SEP-26
+
+
+RMAN> recover datafile 19;
+Starting recover at 29-SEP-26
+using channel ORA_DISK_1
+
+starting media recovery
+media recovery complete, elapsed time: 00:00:00
+
+Finished recover at 29-SEP-26
+
+
+RMAN> 
+
+Recovery Manager complete.
+=====SQL
+
+Session altered.
+
+
+Database altered.
+
+
+	ID V
+---------- --------------------
+	 1 after backup
+
+=====REPORT
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Sep 29 01:36:07 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1514744670)
+
+RMAN> report need backup;
+using target database control file instead of recovery catalog
+RMAN retention policy will be applied to the command
+RMAN retention policy is set to redundancy 1
+Report of files with less than 1 redundant backups
+File #bkps Name
+---- ----- -----------------------------------------------------
+
+
+RMAN> list archivelog all;
+List of Archived Log Copies for database with db_unique_name FREE
+=====================================================================
+
+Key     Thrd Seq     S Low Time 
+------- ---- ------- - ---------
+1       1    1       A 30-AUG-26
+        Name: /opt/oracle/product/26ai/dbhomeFree/dbs/arch1_1_1242688031.dbf
+
+2       1    2       A 29-SEP-26
+        Name: /opt/oracle/product/26ai/dbhomeFree/dbs/arch1_2_1242688031.dbf
+
+
+
+RMAN> list failure;
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-00558: error encountered while parsing input commands
+RMAN-01009: syntax error: found "failure": expecting one of: "all, archivelog, backed, backuppiece, backupset, backup, blocking, completed, connected_users, controlfilecopy, copy, datafilecopy, db_unique_name, device, expired, foreign, global, guid, incarnation, like, proxy, preplugin, recoverable, restore, script, tag, waiting"
+RMAN-01007: at line 1 column 6 file: standard input
+RMAN Client Diagnostic Trace file : /opt/oracle/diag/clients/user_oracle/RMAN_1894522315_116/trace/ora_rman_1352_0.trc
+
+RMAN> delete noprompt obsolete;
+RMAN retention policy will be applied to the command
+RMAN retention policy is set to redundancy 1
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=4 device type=DISK
+Deleting the following obsolete backups and copies:
+Type                 Key    Completion Time    Filename/Handle
+-------------------- ------ ------------------ --------------------
+Backup Set           1      29-SEP-26         
+  Backup Piece       1      29-SEP-26          /opt/oracle/product/26ai/dbhomeFree/dbs/01q85hsq_1_1_1
+Backup Set           2      29-SEP-26         
+  Backup Piece       2      29-SEP-26          /opt/oracle/product/26ai/dbhomeFree/dbs/02a95hta_2_1_1
+Backup Set           3      29-SEP-26         
+  Backup Piece       3      29-SEP-26          /opt/oracle/product/26ai/dbhomeFree/dbs/03q95htq_3_1_1
+Archive Log          1      29-SEP-26          /opt/oracle/product/26ai/dbhomeFree/dbs/arch1_1_1242688031.dbf
+Backup Set           4      29-SEP-26         
+  Backup Piece       4      29-SEP-26          /opt/oracle/product/26ai/dbhomeFree/dbs/c-1514744670-20260929-00
+Backup Set           5      29-SEP-26         
+  Backup Piece       5      29-SEP-26          /opt/oracle/product/26ai/dbhomeFree/dbs/05jc5i0j_5_1_1
+deleted backup piece
+backup piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/01q85hsq_1_1_1 RECID=1 STAMP=1245202330
+deleted backup piece
+backup piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/02a95hta_2_1_1 RECID=2 STAMP=1245202346
+deleted backup piece
+backup piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/03q95htq_3_1_1 RECID=3 STAMP=1245202362
+deleted archived log
+archived log file name=/opt/oracle/product/26ai/dbhomeFree/dbs/arch1_1_1242688031.dbf RECID=1 STAMP=1245202448
+deleted backup piece
+backup piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/c-1514744670-20260929-00 RECID=4 STAMP=1245202383
+deleted backup piece
+backup piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/05jc5i0j_5_1_1 RECID=5 STAMP=1245202451
+Deleted 6 objects
+
+
+
+RMAN> 
+RMAN Client Diagnostic Trace file : /opt/oracle/diag/clients/user_oracle/RMAN_1894522315_116/trace/ora_rman_1352_1.trc
+
+Recovery Manager complete.

@@ -1,0 +1,290 @@
+Database closed.
+Database dismounted.
+ORACLE instance shut down.
+ORACLE instance started.
+
+Total System Global Area 1603398928 bytes
+Fixed Size		    5033232 bytes
+Variable Size		  436207616 bytes
+Database Buffers	 1157627904 bytes
+Redo Buffers		    4530176 bytes
+Database mounted.
+
+Database altered.
+
+
+Database altered.
+
+Database log mode	       Archive Mode
+Automatic archival	       Enabled
+Archive destination	       /opt/oracle/product/26ai/dbhomeFree/dbs/arch
+Oldest online log sequence     1
+Next log sequence to archive   1
+Current log sequence	       1
+=====RMAN-BACKUP
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Sep 29 01:34:00 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1514744670)
+
+RMAN> backup database plus archivelog;
+
+Starting backup at 29-SEP-26
+current log archived
+using target database control file instead of recovery catalog
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=208 device type=DISK
+channel ORA_DISK_1: starting archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=1 RECID=1 STAMP=1245202448
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/05jc5i0j_5_1_1 tag=TAG20260929T013410 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:03
+Finished backup at 29-SEP-26
+
+Starting backup at 29-SEP-26
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00001 name=/opt/oracle/oradata/FREE/system01.dbf
+input datafile file number=00003 name=/opt/oracle/oradata/FREE/sysaux01.dbf
+input datafile file number=00011 name=/opt/oracle/oradata/FREE/undotbs01.dbf
+input datafile file number=00007 name=/opt/oracle/oradata/FREE/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/06nc5i0n_6_1_1 tag=TAG20260929T013414 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:25
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00017 name=/opt/oracle/oradata/FREE/FREEPDB1/sysaux01.dbf
+input datafile file number=00016 name=/opt/oracle/oradata/FREE/FREEPDB1/system01.dbf
+input datafile file number=00018 name=/opt/oracle/oradata/FREE/FREEPDB1/undotbs01.dbf
+input datafile file number=00019 name=/opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1 tag=TAG20260929T013414 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:07
+channel ORA_DISK_1: starting full datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00004 name=/opt/oracle/oradata/FREE/pdbseed/sysaux01.dbf
+input datafile file number=00002 name=/opt/oracle/oradata/FREE/pdbseed/system01.dbf
+input datafile file number=00009 name=/opt/oracle/oradata/FREE/pdbseed/undotbs01.dbf
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/08rd5i1r_8_1_1 tag=TAG20260929T013414 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:15
+Finished backup at 29-SEP-26
+
+Starting backup at 29-SEP-26
+current log archived
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=2 RECID=2 STAMP=1245202509
+channel ORA_DISK_1: starting piece 1 at 29-SEP-26
+channel ORA_DISK_1: finished piece 1 at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/09fe5i2f_9_1_1 tag=TAG20260929T013510 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:03
+Finished backup at 29-SEP-26
+
+Starting Control File and SPFILE Autobackup at 29-SEP-26
+piece handle=/opt/oracle/product/26ai/dbhomeFree/dbs/c-1514744670-20260929-01 comment=NONE
+Finished Control File and SPFILE Autobackup at 29-SEP-26
+
+
+RMAN> list backup of datafile 19;
+
+List of Backup Sets
+===================
+
+
+BS Key  Type LV Size       Device Type Elapsed Time Completion Time
+------- ---- -- ---------- ----------- ------------ ---------------
+2       Full    578.31M    DISK        00:00:07     29-SEP-26      
+        BP Key: 2   Status: AVAILABLE  Compressed: NO  Tag: TAG20260929T013209
+        Piece Name: /opt/oracle/product/26ai/dbhomeFree/dbs/02a95hta_2_1_1
+  List of Datafiles in backup set 2
+  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
+  ---- -- ---- ---------- --------- ----------- ------ ----
+  19      Full 2117617    29-SEP-26              NO    /opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+
+BS Key  Type LV Size       Device Type Elapsed Time Completion Time
+------- ---- -- ---------- ----------- ------------ ---------------
+7       Full    578.63M    DISK        00:00:05     29-SEP-26      
+        BP Key: 7   Status: AVAILABLE  Compressed: NO  Tag: TAG20260929T013414
+        Piece Name: /opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1
+  List of Datafiles in backup set 7
+  File LV Type Ckp SCN    Ckp Time  Abs Fuz SCN Sparse Name
+  ---- -- ---- ---------- --------- ----------- ------ ----
+  19      Full 2122022    29-SEP-26              NO    /opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+
+
+RMAN> 
+
+Recovery Manager complete.
+=====SQL-DATA
+
+Session altered.
+
+
+User created.
+
+
+Grant succeeded.
+
+
+Table created.
+
+
+1 row created.
+
+
+Commit complete.
+
+alter system switch logfile
+*
+ERROR at line 1:
+ORA-65040: Operation is not allowed from within a pluggable database.
+Help: https://docs.oracle.com/error-help/db/ora-65040/
+
+
+=====SQL-AFTER-RM
+
+Session altered.
+
+
+System altered.
+
+select * from lab.t
+                  *
+ERROR at line 1:
+ORA-01116: error in opening database file 19
+ORA-01110: data file 19: '/opt/oracle/oradata/FREE/FREEPDB1/users01.dbf'
+ORA-27041: unable to open file
+Linux-x86_64 Error: 2: No such file or directory
+Additional information: 3
+Help: https://docs.oracle.com/error-help/db/ora-01116/
+
+
+
+no rows selected
+
+=====RMAN-RESTORE-ONLINE
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Sep 29 01:35:28 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1514744670)
+
+RMAN> restore datafile 19;
+Starting restore at 29-SEP-26
+using target database control file instead of recovery catalog
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=4 device type=DISK
+
+channel ORA_DISK_1: starting datafile backup set restore
+channel ORA_DISK_1: specifying datafile(s) to restore from backup set
+channel ORA_DISK_1: restoring datafile 00019 to /opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+channel ORA_DISK_1: reading from backup piece /opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1
+RMAN Command Id : 2026-09-29T01:35:28
+RMAN Command Id : 2026-09-29T01:35:28
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-03002: failure of restore command at 09/29/2026 01:35:32
+ORA-19870: error while restoring backup piece /opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1
+ORA-19573: cannot obtain exclusive enqueue for datafile 19
+ORA-19890: data file already in use
+ORA-45909: Restore, recover or block media recovery may be in progress.
+RMAN Client Diagnostic Trace file : /opt/oracle/diag/clients/user_oracle/RMAN_1894522315_116/trace/ora_rman_1302_0.trc
+RMAN Server Diagnostic Trace file : /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_1316.trc
+RMAN Server Diagnostic Trace file : /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_1310.trc
+
+
+RMAN> 
+
+Recovery Manager complete.
+=====RMAN-OFFLINE-RESTORE
+
+Recovery Manager: Release 23.26.3.0.0 - Production on Tue Sep 29 01:35:35 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle and/or its affiliates.  All rights reserved.
+
+connected to target database: FREE (DBID=1514744670)
+
+RMAN> alter pluggable database freepdb1 datafile 19 offline;
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-03002: failure of sql statement command at 09/29/2026 01:35:37
+ORA-65046: operation not allowed from outside a pluggable database
+Help: https://docs.oracle.com/error-help/db/ora-65046/
+RMAN Client Diagnostic Trace file : /opt/oracle/diag/clients/user_oracle/RMAN_1894522315_116/trace/ora_rman_1317_0.trc
+
+
+RMAN> restore datafile 19;
+Starting restore at 29-SEP-26
+using target database control file instead of recovery catalog
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=22 device type=DISK
+
+channel ORA_DISK_1: starting datafile backup set restore
+channel ORA_DISK_1: specifying datafile(s) to restore from backup set
+channel ORA_DISK_1: restoring datafile 00019 to /opt/oracle/oradata/FREE/FREEPDB1/users01.dbf
+channel ORA_DISK_1: reading from backup piece /opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1
+RMAN Command Id : 2026-09-29T01:35:35
+RMAN Command Id : 2026-09-29T01:35:35
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-03002: failure of restore command at 09/29/2026 01:35:41
+ORA-19870: error while restoring backup piece /opt/oracle/product/26ai/dbhomeFree/dbs/07jd5i1i_7_1_1
+ORA-19573: cannot obtain exclusive enqueue for datafile 19
+ORA-19890: data file already in use
+ORA-45909: Restore, recover or block media recovery may be in progress.
+
+
+RMAN> recover datafile 19;
+Starting recover at 29-SEP-26
+using channel ORA_DISK_1
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-03002: failure of recover command at 09/29/2026 01:35:44
+RMAN-06094: datafile 19 must be restored
+
+
+RMAN> alter pluggable database freepdb1 datafile 19 online;
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-03002: failure of sql statement command at 09/29/2026 01:35:45
+ORA-65046: operation not allowed from outside a pluggable database
+Help: https://docs.oracle.com/error-help/db/ora-65046/
+
+
+RMAN> 
+
+Recovery Manager complete.
+=====SQL-CHECK
+
+Session altered.
+
+select * from lab.t
+                  *
+ERROR at line 1:
+ORA-01116: error in opening database file 19
+ORA-01110: data file 19: '/opt/oracle/oradata/FREE/FREEPDB1/users01.dbf'
+ORA-27041: unable to open file
+Linux-x86_64 Error: 2: No such file or directory
+Additional information: 3
+Help: https://docs.oracle.com/error-help/db/ora-01116/
+
+
