@@ -126,7 +126,9 @@ public sealed partial class Executor
             var src = new SourceInfo { Alias = alias, TableName = "DUAL", Schema = "SYS", Columns = { "DUMMY" }, Types = { DataType.Str(1) }, Hidden = { false }, IsDual = true };
             return (new List<SourceInfo> { src }, new List<RowItem> { new RowItem { Values = new object[] { "X" }, Refs = new Row[1] } });
         }
-        var obj = ResolveObject(nt.Schema, nt.Name, ctx, out var dictRs);
+        DbObject obj; ResultSet dictRs;
+        try { obj = ResolveObject(nt.Schema, nt.Name, ctx, out dictRs); }
+        catch (OracleException e) when (e.Position < 0) { e.Position = nt.Pos; throw; }
         if (dictRs != null)
         {
             var src = new SourceInfo { Alias = alias, TableName = nt.Name, Schema = nt.Schema ?? "SYS", Columns = dictRs.Names.ToList(), Types = dictRs.Types.ToList(), Hidden = dictRs.Names.Select(_ => false).ToList() };

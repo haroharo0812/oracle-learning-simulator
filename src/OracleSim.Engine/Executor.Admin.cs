@@ -224,10 +224,11 @@ public sealed partial class Executor
                 if (p == null) throw Ora.E(2065, "illegal option for ALTER SYSTEM");
                 var scope = (st.Scope ?? (Server.State == InstanceState.Shutdown ? "SPFILE" : "BOTH")).ToUpperInvariant();
                 string value = st.Action == "RESET" ? p.DefaultValue : NormalizeParamValue(p, st.Value);
-                if (!Con.IsRoot && !p.PdbModifiable && p.Name is not ("undo_retention" or "open_cursors" or "recyclebin" or "optimizer_mode" or "sga_target" or "pga_aggregate_target"))
+                if (!Con.IsRoot && !p.PdbModifiable && p.Name is not ("undo_retention" or "open_cursors" or "recyclebin" or "optimizer_mode" or "sga_target" or "pga_aggregate_target" or "vector_memory_size"))
                     throw Ora.E(65040, "Operation is not allowed from within a pluggable database.");
                 if (!p.SysModifiable && scope != "SPFILE")
                     throw Ora.E(2095, "specified initialization parameter cannot be modified");
+                _pendingScope = scope;
                 ValidateParamValue(p, value);
                 if (scope is "MEMORY" or "BOTH") { p.Value = value; p.IsDefault = value == p.DefaultValue; ApplyParamSideEffects(p); }
                 if (scope is "SPFILE" or "BOTH") p.SpfileValue = value;
@@ -280,6 +281,8 @@ public sealed partial class Executor
         }
     }
 
+    string _pendingScope;
+
     static string NormalizeParamValue(Parameter p, string v)
     {
         if (p.IsBytes) return DbServer.ParseBytes(v).ToString(CultureInfo.InvariantCulture);
@@ -295,6 +298,13 @@ public sealed partial class Executor
             throw Ora.E(96, $"invalid value {value} for parameter {p.Name}, must be from among TRUE, FALSE");
         if (p.Name == "sga_target" && long.Parse(value) > Server.ParamBytes("sga_max_size"))
             throw Ora.E(2097, "parameter cannot be modified because specified value is invalid").WithDetail("ORA-00823: Specified value of sga_target greater than sga_max_size");
+        if (p.Name == "vector_memory_size" && long.Parse(value) > Server.VectorMemory && _pendingScope != "SPFILE")
+        {
+            // ベクトル・メモリは OPEN 中には増やせない(実機: ORA-51950 / PDB では ORA-51955)
+            if (Con.IsRoot)
+                throw Ora.E(2097, "parameter cannot be modified because specified value is invalid").WithDetail("ORA-51950: The Oracle Database Vector Memory size cannot be increased.");
+            throw Ora.E(2097, "parameter cannot be modified because specified value is invalid").WithDetail($"ORA-51955: The Oracle Database Vector Memory size cannot be increased more than {Server.VectorMemory / 1048576} MB for PDB ID {Con.ConId}.");
+        }
         if (p.Name == "undo_tablespace" && !Con.Tablespaces.Values.Any(t => t.Name == value && t.Contents == "UNDO"))
             throw Ora.E(2097, "parameter cannot be modified because specified value is invalid").WithDetail($"ORA-30012: undo tablespace '{value}' does not exist or of wrong type");
     }

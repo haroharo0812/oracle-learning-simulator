@@ -77,7 +77,7 @@ public static class Ora
     }
     public static OracleException DivideByZero() => new(1476, "divisor is equal to zero");
     public static OracleException NoDataFound() => new(1403, "no data found");
-    public static OracleException TooManyRows() => new(1422, "exact fetch returns more than requested number of rows");
+    public static OracleException TooManyRows() => new(1422, "exact fetch returned more than the requested number of rows (1)");
     public static OracleException Deadlock() => new(60, "deadlock detected while waiting for resource");
     public static OracleException ResourceBusy() => new(54, "resource busy and acquire with NOWAIT specified or timeout expired");
     public static OracleException CannotInsertNull(string s, string t, string c) =>

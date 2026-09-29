@@ -355,6 +355,7 @@ public sealed partial class Executor
             {
                 if (x is not ColumnRef cr) return;
                 if (cr.Parts.Count >= 2 && cr.Name is "NEXTVAL" or "CURRVAL") return;
+                if (cr.Parts.Count == 2 && IsNoArgPackageFunc(cr.Parts[0], cr.Parts[1])) return;
                 if (cr.Parts.Count == 1 && Pseudo.Contains(cr.Name)) return;
                 if (cr.Parts.Any(p => p.StartsWith("%"))) return;
                 if (allowAlias && cr.Parts.Count == 1 && aliases.Contains(cr.Name)) return;

@@ -86,9 +86,15 @@ public sealed partial class DbServer
 
     public void NotifyChanged() => Changed?.Invoke();
 
+    (string Kind, string Message, DateTime Time) _lastEmit;
+
     public void Emit(string kind, string process, string message, Session s = null, long amount = 0)
     {
-        Activity?.Invoke(new ArchEvent { Time = Now(), Kind = kind, Process = process, Message = message, SessionSid = s?.Sid ?? 0, Amount = amount });
+        var now = Now();
+        // 1 つの文の中で同じ説明が何度も出ないようにする
+        if (_lastEmit.Kind == kind && _lastEmit.Message == message && (now - _lastEmit.Time).TotalMilliseconds < 800) return;
+        _lastEmit = (kind, message, now);
+        Activity?.Invoke(new ArchEvent { Time = now, Kind = kind, Process = process, Message = message, SessionSid = s?.Sid ?? 0, Amount = amount });
     }
 
     public void Alert(string text, string source = null)

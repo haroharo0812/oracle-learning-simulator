@@ -270,7 +270,11 @@ public sealed partial class Executor
             var sc = new Scope(ctx) { Sources = new List<SourceInfo> { src }, Values = vals };
             var r = Eval(k.Check, sc);
             if (r != null && Val.ToBool(r) == false)
+            {
+                if (k.Domain != null)
+                    throw Ora.E(11534, $"check constraint ({k.Owner}.{k.Name}) involving column {k.Columns.FirstOrDefault()} due to domain constraint {k.DomainOwner}.{k.DomainConstraint} of domain {k.DomainOwner}.{k.Domain} violated");
                 throw Ora.E(2290, $"check constraint ({k.Owner}.{k.Name}) violated");
+            }
         }
         foreach (var k in cons.Where(x => x.Type is "P" or "U"))
         {
@@ -659,7 +663,7 @@ public sealed partial class Executor
         return t;
     }
 
-    JsonObject BuildDualityDoc(DualityDef d, Table t, object[] vals, string owner, ExecContext ctx)
+    JsonObject BuildDualityDoc(DualityDef d, Table t, object[] vals, string owner, ExecContext ctx, bool root = true)
     {
         var o = new JsonObject();
         foreach (var (key, col, nested, isArray) in d.Fields)
@@ -668,6 +672,9 @@ public sealed partial class Executor
             {
                 int i = t.ColumnIndex(col);
                 o[key] = i >= 0 ? JsonUtil.ToNode(vals[i]) : null;
+                // 実機と同じく、最上位の文書では _id の直後に _metadata(etag と asof)が入る
+                if (root && key == "_id")
+                    o["_metadata"] = new JsonObject { ["etag"] = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("|", vals.Select(x => Val.ToStr(x)))))), ["asof"] = Server.Scn.ToString("X16") };
                 continue;
             }
             var ct = ResolveDualityTable(nested, owner, ctx);
@@ -679,12 +686,11 @@ public sealed partial class Executor
             {
                 var cv = VisibleValues(r, ctx.SnapshotScn);
                 if (cv == null || pi < 0 || ci < 0 || !Val.Equal(cv[ci], vals[pi], Session)) continue;
-                var doc = BuildDualityDoc(nested, ct, cv, owner, ctx);
+                var doc = BuildDualityDoc(nested, ct, cv, owner, ctx, false);
                 if (isArray) children.Add(doc); else single = doc;
             }
             o[key] = isArray ? children : single;
         }
-        o["_metadata"] = new JsonObject { ["etag"] = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("|", vals.Select(x => Val.ToStr(x)))))), ["asof"] = Server.Scn.ToString("X16") };
         return o;
     }
 

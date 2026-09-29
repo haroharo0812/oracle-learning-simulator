@@ -318,7 +318,7 @@ public sealed class AnalyzeStmt : Statement { public string Schema, Table; }
 public sealed class PlsqlBlockStmt : Statement { public PlBlock Block; public string Source; }
 public sealed class CreatePlsqlStmt : Statement
 {
-    public bool OrReplace; public string Schema, Name, ObjectType; // PROCEDURE / FUNCTION / TRIGGER
+    public bool OrReplace; public string Schema, Name, ObjectType; public int SourcePos; // PROCEDURE / FUNCTION / TRIGGER
     public List<PlParam> Params = new(); public DataType ReturnType; public PlBlock Body; public string Source;
     public string TriggerTiming, TriggerTable, TriggerSchema; public List<string> TriggerEvents; public bool ForEachRow;
 }

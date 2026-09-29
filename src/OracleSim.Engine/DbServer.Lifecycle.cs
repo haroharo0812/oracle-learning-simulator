@@ -15,10 +15,14 @@ public sealed partial class DbServer
         ("CJQ0", "Job Queue Coordinator"), ("AQPC", "AQ Process Coord")
     };
 
+    /// <summary>起動時に確保したベクトル・メモリ(VECTOR_MEMORY_SIZE は OPEN 中に 0 から増やせない)。</summary>
+    public long VectorMemory;
+
     public long SgaTotal => 1603398928;
     public long SgaFixed => 5033232;
-    public long SgaVariable => 436207616;
-    public long SgaBuffers => 1157627904;
+    // 実機: VECTOR_MEMORY_SIZE=256M で Variable Size が 48MB、Database Buffers が 208MB 減る
+    public long SgaVariable => 436207616 - VectorMemory * 3 / 16;
+    public long SgaBuffers => 1157627904 - VectorMemory * 13 / 16;
     public long SgaRedo => 4530176;
 
     public string SgaSummary()
@@ -30,6 +34,7 @@ public sealed partial class DbServer
         sb.Append($"Variable Size            {SgaVariable,10} bytes\n");
         sb.Append($"Database Buffers         {SgaBuffers,10} bytes\n");
         sb.Append($"Redo Buffers             {SgaRedo,10} bytes");
+        if (VectorMemory > 0) sb.Append($"\nVector Memory Area       {VectorMemory,10} bytes");
         return sb.ToString();
     }
 
@@ -50,6 +55,9 @@ public sealed partial class DbServer
         var nd = Parameters.Values.Where(p => !p.IsDefault).OrderBy(p => p.Name).ToList();
         if (nd.Count > 0)
             Alert("System parameters with non-default values:\n" + string.Join("\n", nd.Select(p => $"  {p.Name,-24} = \"{p.Value}\"")));
+        // SPFILE の内容でパラメータを初期化(SCOPE=SPFILE で変えた値はここで有効になる)
+        foreach (var p in Parameters.Values) { p.Value = p.SpfileValue; p.IsDefault = p.Value == p.DefaultValue; }
+        VectorMemory = ParamBytes("vector_memory_size");
         State = InstanceState.NoMount;
         StartupTime = Now();
         RestrictedSession = restrict;

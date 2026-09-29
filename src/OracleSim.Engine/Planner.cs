@@ -213,7 +213,7 @@ public static class Planner
         foreach (var l in lines) hash = hash * 31 + (l.Operation + l.Name).GetHashCode();
         sb.AppendLine($"Plan hash value: {Math.Abs(hash % 4000000000)}");
         sb.AppendLine();
-        int opW = Math.Max(26, lines.Max(l => l.Depth + l.Operation.Length) + 1);
+        int opW = Math.Max(9, lines.Max(l => l.Depth + l.Operation.Length));
         int nameW = Math.Max(4, lines.Max(l => (l.Name ?? "").Length));
         string sep = "-" + new string('-', 5) + "-" + new string('-', opW + 2) + "-" + new string('-', nameW + 2) + "-" + new string('-', 7) + "-" + new string('-', 7) + "-" + new string('-', 13) + "-" + new string('-', 10) + "-";
         sb.AppendLine(sep);

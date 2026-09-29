@@ -105,7 +105,7 @@ public sealed partial class Executor
             foreach (var (cname, chk, text) in dom.Def.Checks)
             {
                 var expr = SubstituteValue(chk, col.Name);
-                newCons.Add(new Constraint { Owner = u.Name, Name = NextConstraintName(), TableName = t.Name, Type = "C", Columns = { col.Name }, Generated = true, Check = expr, CheckText = text.Replace("VALUE", col.Name, StringComparison.OrdinalIgnoreCase), Domain = dom.Name, LastChange = Server.Now() });
+                newCons.Add(new Constraint { Owner = u.Name, Name = NextConstraintName(), TableName = t.Name, Type = "C", Columns = { col.Name }, Generated = true, Check = expr, CheckText = text.Replace("VALUE", col.Name, StringComparison.OrdinalIgnoreCase), Domain = dom.Name, DomainOwner = dom.Owner, DomainConstraint = cname ?? $"SYS_DOMAIN_C{Con.NextConstraintNo}", LastChange = Server.Now() });
             }
         }
         foreach (var c in newCons.Where(c => c.Type is "P" or "U"))
@@ -333,10 +333,11 @@ public sealed partial class Executor
         {
             var col = t.FindColumn(st.Columns[0]);
             if (col?.Type.Kind != TypeKind.Vector) throw Ora.E(51801, "Vector index can only be created on a VECTOR column.");
-            if (st.VectorOrg == "INMEMORY NEIGHBOR GRAPH" && Server.ParamBytes("vector_memory_size") == 0)
+            // HNSW(INMEMORY NEIGHBOR GRAPH)は SGA のベクトル・プールに作られる。Free の既定(0)では確保できない(実機で確認)
+            if ((st.VectorOrg ?? "INMEMORY NEIGHBOR GRAPH") == "INMEMORY NEIGHBOR GRAPH" && Server.VectorMemory == 0)
             {
-                // 23.4 以降、vector_memory_size 未設定でも SGA から自動確保されるが、学習用に要件を示す
-                Server.Emit("VECTOR", "SERVER", "HNSW(INMEMORY NEIGHBOR GRAPH)索引は SGA 内のベクトル・プールに作られる。本番では vector_memory_size の設定を検討する", Session);
+                Server.Emit("ERROR", "SERVER", "HNSW 索引はベクトル・プール(VECTOR_MEMORY_SIZE)に作られるが、0 のため確保できない。SPFILE に設定してインスタンスを再起動する必要がある(IVF 索引ならプール不要)", Session);
+                throw Ora.E(51962, "The vector memory area is out of space for the current container.");
             }
         }
         if (st.Unique)
@@ -391,6 +392,10 @@ public sealed partial class Executor
         }
         u.Objects[st.Name] = unit;
         var kind = st.ObjectType switch { "PROCEDURE" => "Procedure", "FUNCTION" => "Function", _ => "Trigger" };
+        // 簡易コンパイル: 未宣言の識別子があれば INVALID として作成(実機と同じ)
+        unit.Errors = PlsqlChecker.Check(this, st, st.SourcePos);
+        unit.Status = unit.Errors.Count > 0 ? "INVALID" : "VALID";
+        if (unit.Errors.Count > 0) return $"Warning: {kind} created with compilation errors.";
         return $"{kind} created.";
     }
 

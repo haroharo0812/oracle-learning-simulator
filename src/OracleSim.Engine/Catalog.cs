@@ -122,6 +122,7 @@ public sealed class Constraint
     public DateTime LastChange;
     public bool IsNotNull; // NOT NULL 制約(CHECK "COL" IS NOT NULL)
     public string Domain;  // ドメイン由来
+    public string DomainOwner, DomainConstraint;
 }
 
 /// <summary>行の確定済みバージョン(読み取り一貫性・フラッシュバック問合せ用)。Values=null は削除。</summary>
@@ -210,7 +211,7 @@ public sealed class PlsqlUnit : DbObject
     public override string ObjectType => Kind;
     public CreatePlsqlStmt Def;
     public string Source;
-    public List<string> Errors = new();
+    public List<(int Line, int Col, string Text)> Errors = new();
 }
 
 public sealed class Domain : DbObject

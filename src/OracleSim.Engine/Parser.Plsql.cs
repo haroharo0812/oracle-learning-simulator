@@ -352,7 +352,7 @@ public sealed partial class Parser
     {
         _plsqlMode = true;
         int srcStart = _p;
-        var st = new CreatePlsqlStmt { OrReplace = orReplace, ObjectType = Next().Text };
+        var st = new CreatePlsqlStmt { OrReplace = orReplace, SourcePos = Cur.Pos, ObjectType = Next().Text };
         (st.Schema, st.Name) = QualifiedName();
         if (st.ObjectType == "TRIGGER")
         {

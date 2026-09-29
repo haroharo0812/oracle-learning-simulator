@@ -37,6 +37,7 @@ public sealed class Plsql
         public Session Session;
         public Dictionary<string, object> TriggerRows;
         public int SqlRowCount = -1;
+        public OracleException CurrentError;
         public Dictionary<string, bool> TriggerFlags;
 
         Frame Find(string name)
@@ -88,6 +89,14 @@ public sealed class Plsql
                     return true;
                 }
                 return false;
+            }
+            // SQLERRM / SQLCODE(例外ハンドラの中で直前の例外を参照)
+            if (parts.Count == 1 && name is "SQLERRM" or "SQLCODE")
+            {
+                OracleException err = null;
+                for (var f = this; f != null && err == null; f = f.Parent) err = f.CurrentError;
+                value = name == "SQLCODE" ? (object)(err == null ? 0m : -(decimal)err.Code) : (err == null ? "ORA-0000: normal, successful completion" : err.Message);
+                return true;
             }
             // 条件述語(トリガー)
             if (parts.Count == 1 && TriggerFlags != null && TriggerFlags.TryGetValue(name, out var flag)) { value = flag; return true; }
@@ -205,6 +214,15 @@ public sealed class Plsql
             throw e;
         }
         if (!S.Server.HasObjectPriv(S.Container, S.UserName, unit, "EXECUTE")) throw Ora.E(6550, $"line 1, column 7:\nPLS-00201: identifier '{call.Name}' must be declared");
+        if (unit.Status == "INVALID")
+        {
+            var e = Ora.E(6550, "line 1, column 7:");
+            e.Details.Add($"PLS-00905: object {unit.Owner}.{unit.Name} is invalid");
+            e.Details.Add("ORA-06550: line 1, column 7:");
+            e.Details.Add("PL/SQL: Statement ignored");
+            e.Position = 6;
+            throw e;
+        }
         var sc = new Scope(ctx) { };
         if (caller != null) ctx.Plsql = caller;
         var args = call.Args.Select(a => _ex.Eval(a, sc)).ToList();
@@ -267,6 +285,7 @@ public sealed class Plsql
                 if (handler.Body == null) handler = b.Handlers.FirstOrDefault(h => h.Names.Contains("OTHERS"));
                 if (handler.Body == null) throw;
                 _lastError = ex as OracleException ?? Ora.E(6510, "PL/SQL: unhandled user-defined exception");
+                frame.CurrentError = _lastError;
                 ExecList(handler.Body, frame, ctx);
             }
         }

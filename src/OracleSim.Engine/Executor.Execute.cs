@@ -170,18 +170,12 @@ public sealed partial class Executor
             case LockTableStmt l: return new StatementResult { Message = ExecLockTable(l, ctx) };
             case PlsqlBlockStmt b:
             {
+                // 実機(23.26 の SQL*Plus)では、無名ブロックの未処理例外に ORA-06512(at line n)行は付かない
                 var pl = new Plsql(this);
                 try { pl.RunBlock(b.Block, null, ctx); }
-                catch (OracleException e) when (e.Prefix == "ORA" && !e.Details.Any(d => d.StartsWith("ORA-06512")))
-                {
-                    e.Details.Add($"ORA-06512: at line {Plsql.LineOf(b.Sql ?? b.Source, pl.LastPos)}");
-                    throw;
-                }
                 catch (Exception e) when (e.GetType().Name == "UserException")
                 {
-                    var err = Ora.E(6510, "PL/SQL: unhandled user-defined exception");
-                    err.Details.Add($"ORA-06512: at line {Plsql.LineOf(b.Sql ?? b.Source, pl.LastPos)}");
-                    throw err;
+                    throw Ora.E(6510, "PL/SQL: unhandled user-defined exception");
                 }
                 return new StatementResult { Message = "PL/SQL procedure successfully completed." };
             }

@@ -469,6 +469,12 @@ public sealed partial class Executor
         }
         // 4) PL/SQL 変数
         if (sc.Ctx.Plsql != null && sc.Ctx.Plsql.TryGet(parts, out value)) return true;
+        // 5) 括弧なしで呼べるパッケージ関数(DBMS_FLASHBACK.GET_SYSTEM_CHANGE_NUMBER など)
+        if (parts.Count == 2 && IsNoArgPackageFunc(parts[0], parts[1]))
+        {
+            value = EvalPackageFunc(new FuncCall { Schema = parts[0], Name = parts[1] }, sc);
+            return true;
+        }
         // 5) 引数なしのユーザー定義関数
         if (parts.Count <= 2)
         {
@@ -482,6 +488,9 @@ public sealed partial class Executor
         value = null;
         return false;
     }
+
+    public static bool IsNoArgPackageFunc(string pkg, string name) => $"{pkg}.{name}" is
+        "DBMS_FLASHBACK.GET_SYSTEM_CHANGE_NUMBER" or "DBMS_RANDOM.VALUE" or "DBMS_UTILITY.GET_TIME" or "DBMS_RANDOM.RANDOM";
 
     static Scope FindLevelScope(Scope sc)
     {

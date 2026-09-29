@@ -236,8 +236,14 @@ public static class DictionaryViews
                 return b.Rs;
             case "V$VECTOR_MEMORY_POOL":
                 b = new B(("POOL", S(26)), ("ALLOC_BYTES", N), ("USED_BYTES", N), ("POPULATE_STATUS", S(26)), ("CON_ID", N));
-                b.Add("1MB POOL", srv.ParamBytes("vector_memory_size") * 7 / 10, 0, "DONE", con.ConId);
-                b.Add("64KB POOL", srv.ParamBytes("vector_memory_size") * 3 / 10, 0, "DONE", con.ConId);
+                if (srv.VectorMemory > 0)
+                    foreach (var c in srv.Containers.Where(c => con.IsRoot || c == con))
+                    {
+                        // 実機(256M): CDB$ROOT は 1MB プール 223MB、PDB は 224MB。64KB プールは各 16MB
+                        long used = c.Users.Values.SelectMany(u => u.Indexes.Values).Where(i => i.IndexType == "VECTOR" && i.VectorOrg != "NEIGHBOR PARTITIONS").Count() * 1048576L;
+                        b.Add("1MB POOL", srv.VectorMemory - (c.IsRoot ? 34603008 : 33554432), used, "DONE", c.ConId);
+                        b.Add("64KB POOL", 16777216, used > 0 ? 65536 : 0, "DONE", c.ConId);
+                    }
                 return b.Rs;
             case "V$NLS_PARAMETERS": case "NLS_SESSION_PARAMETERS": case "NLS_DATABASE_PARAMETERS":
                 b = new B(("PARAMETER", S(128)), ("VALUE", S(64)));
@@ -619,6 +625,12 @@ public static class DictionaryViews
                 return b.Rs;
             case "USER_ERRORS": case "DBA_ERRORS":
                 b = new B(("NAME", S(128)), ("TYPE", S(12)), ("SEQUENCE", N), ("LINE", N), ("POSITION", N), ("TEXT", S(4000)));
+                foreach (var u in Users(pfx))
+                    foreach (var p in u.Objects.Values.OfType<PlsqlUnit>().Where(p => p.Errors.Count > 0))
+                    {
+                        int seq = 1;
+                        foreach (var (line, col, text) in p.Errors) b.Add(p.Name, p.Kind, seq++, line, col, text);
+                    }
                 return b.Rs;
             case "DBA_RECYCLEBIN": case "USER_RECYCLEBIN": case "RECYCLEBIN":
             {
@@ -680,7 +692,14 @@ public static class DictionaryViews
                 foreach (var o in con.FindUser(user)?.Objects.Values ?? Enumerable.Empty<DbObject>())
                 {
                     foreach (var (n, v) in o.Annotations) b.Add(o.Name, o.ObjectType, null, n, v);
-                    if (o is Table t) foreach (var c in t.Columns) foreach (var (n, v) in c.Annotations) b.Add(t.Name, "TABLE", c.Name, n, v);
+                    if (o is Table t)
+                        foreach (var c in t.Columns)
+                        {
+                            foreach (var (n, v) in c.Annotations) b.Add(t.Name, "TABLE", c.Name, n, v);
+                            // ドメインのアノテーションは列に引き継がれる
+                            if (c.Domain != null && con.FindUser(c.DomainOwner ?? user)?.Objects.GetValueOrDefault(c.Domain) is Domain dm && dm.Def.Annotations != null)
+                                foreach (var (n, v) in dm.Def.Annotations) b.Add(t.Name, "TABLE", c.Name, n, v);
+                        }
                     if (o is Domain d && d.Def.Annotations != null) foreach (var (n, v) in d.Def.Annotations) b.Add(d.Name, "DOMAIN", null, n, v);
                 }
                 return b.Rs;

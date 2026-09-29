@@ -20,6 +20,7 @@ public sealed class SqlPlusSession
     public List<(string Sql, bool Ok, OracleException Error, StatementResult Result)> History { get; } = new();
 
     bool _lostConnection; // ORA-03113 の後は ORA-03114
+    (string Kind, string Owner, string Name) _lastPlsql; // SHOW ERRORS の対象
 
     /// <summary>ロック待ちで止まっている残りのコマンド。</summary>
     readonly Queue<string> _pending = new();
@@ -213,6 +214,7 @@ public sealed class SqlPlusSession
             Session.DbmsOutput.Clear();
             var r = ex.Execute(st);
             LastStatementResult = r;
+            if (st is CreatePlsqlStmt cps) _lastPlsql = (cps.ObjectType, cps.Schema ?? Session.CurrentSchema, cps.Name);
             LastError = null;
             History.Add((sql, true, null, r));
             if (r.Rows != null)
@@ -257,8 +259,28 @@ public sealed class SqlPlusSession
         {
             LastError = e;
             History.Add((sql, false, e, null));
-            if (st is CreatePlsqlStmt && e.Prefix == "PLS")
-                return "\nWarning: " + (((CreatePlsqlStmt)st).ObjectType == "FUNCTION" ? "Function" : "Procedure") + " created with compilation errors.\n\n";
+            // PL/SQL の構文エラー: 実機はオブジェクトを INVALID として作成し、警告だけを表示する
+            var cm = Regex.Match(sql, @"^\s*create\s+(or\s+replace\s+)?(editionable\s+|noneditionable\s+)?(procedure|function|trigger)\s+(?:""?(\w+)""?\.)?""?(\w+)", RegexOptions.IgnoreCase);
+            if (st == null && cm.Success && Session.Container.IsOpen)
+            {
+                var kind = cm.Groups[3].Value.ToUpperInvariant();
+                int srcPos = cm.Groups[3].Index;
+                var src = sql.Substring(srcPos);
+                int rel = Math.Max(0, (e.Position < 0 ? sql.Length : e.Position) - srcPos);
+                int line = 1, col = 1;
+                for (int i = 0; i < rel && i < src.Length; i++) { if (src[i] == '\n') { line++; col = 1; } else col++; }
+                var owner = cm.Groups[4].Success ? cm.Groups[4].Value.ToUpperInvariant() : Session.CurrentSchema;
+                var name = cm.Groups[5].Value.ToUpperInvariant();
+                var u = Session.Container.FindUser(owner);
+                if (u != null && (!u.Objects.TryGetValue(name, out var exist) || exist is PlsqlUnit))
+                {
+                    var msg = e.Prefix == "PLS" ? $"PLS-{e.Code:D5}: {e.OraMessage}" : $"PLS-00103: Encountered the symbol \"{(e.Position >= 0 && e.Position < sql.Length ? sql.Substring(e.Position).Split(' ', '\n')[0] : "end-of-file")}\"";
+                    u.Objects[name] = new PlsqlUnit { Owner = owner, Name = name, Kind = kind, ObjectId = Session.Container.NextObjectId++, Created = Server.Now(), LastDdl = Server.Now(), Source = src, Status = "INVALID", Errors = { (line, col, msg) } };
+                    _lastPlsql = (kind, owner, name);
+                    var label = kind switch { "FUNCTION" => "Function", "TRIGGER" => "Trigger", _ => "Procedure" };
+                    return $"\nWarning: {label} created with compilation errors.\n\n";
+                }
+            }
             bool withLine = true;
             if (e.Code == 1034 || e.Position < 0 && st != null && (st is AlterSystemStmt || st is AlterDatabaseStmt) && false) withLine = true;
             if (e.Position < 0 && st != null) e.Position = DefaultErrorPosition(st, e);
@@ -281,10 +303,16 @@ public sealed class SqlPlusSession
 
     int DefaultErrorPosition(Statement st, OracleException e)
     {
-        // DDL の名前関連エラーはオブジェクト名の位置
-        if (e.Code is 955 or 942 or 1920 or 1918 or 1921 or 1430 or 2449 or 4043 or 1543 or 959 or 65096 or 65094)
+        // ベクトル索引の領域不足は ON の後ろの表名の位置(実機)
+        if (e.Code == 51962)
         {
-            var m = Regex.Match(st.Sql ?? "", @"^\s*(create|drop|alter|truncate)\s+(or\s+replace\s+)?(global\s+temporary\s+)?(table|view|user|role|sequence|index|tablespace|domain)\s+(if\s+(not\s+)?exists\s+)?", RegexOptions.IgnoreCase);
+            var on = Regex.Match(st.Sql ?? "", @"\son\s+(\S)", RegexOptions.IgnoreCase);
+            if (on.Success) return on.Groups[1].Index;
+        }
+        // DDL の名前関連エラーはオブジェクト名の位置
+        if (e.Code is 955 or 942 or 1920 or 1918 or 1921 or 1430 or 2449 or 4043 or 1543 or 959 or 65096 or 65094 or 1408 or 1452)
+        {
+            var m = Regex.Match(st.Sql ?? "", @"^\s*(create|drop|alter|truncate)\s+(or\s+replace\s+)?(global\s+temporary\s+)?(unique\s+|bitmap\s+|vector\s+)?(table|view|user|role|sequence|index|tablespace|domain)\s+(if\s+(not\s+)?exists\s+)?", RegexOptions.IgnoreCase);
             if (m.Success) return m.Length;
         }
         return 0;
@@ -567,7 +595,18 @@ public sealed class SqlPlusSession
                 if (!Session.IsSysdba) return "ORA-01031: insufficient privileges\n";
                 if (Server.State == InstanceState.Shutdown) return "ORA-01034: The Oracle instance is not available for use. Start the instance.\n";
                 return Server.SgaSummary() + "\n";
-            case "ERRORS": case "ERR": return "No errors.\n";
+            case "ERRORS": case "ERR":
+            {
+                // SHOW ERRORS [PROCEDURE name]: 直前に作った PL/SQL(または指定)のコンパイル・エラー
+                var rest = a.Substring(word.Length).Trim().ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var target = rest.Length >= 2 ? (rest[0], Session.CurrentSchema, rest[1]) : _lastPlsql;
+                if (target.Item3 == null) return "No errors.\n";
+                var unit = Session.Container.FindUser(target.Item2)?.Objects.GetValueOrDefault(target.Item3) as PlsqlUnit;
+                if (unit == null || unit.Errors.Count == 0) return "No errors.\n";
+                var sb = new StringBuilder($"Errors for {unit.Kind} {unit.Name}:\n\nLINE/COL ERROR\n-------- -----------------------------------------------------------------\n");
+                foreach (var (line, col, text) in unit.Errors) sb.Append($"{$"{line}/{col}",-8} {text}\n");
+                return sb.ToString();
+            }
             case "LINESIZE": case "LINES": return $"linesize {Settings.LineSize}\n";
             case "PAGESIZE": case "PAGES": return $"pagesize {Settings.PageSize}\n";
             case "AUTOCOMMIT": case "AUTO": return Settings.AutoCommit ? "autocommit IMMEDIATE\n" : "autocommit OFF\n";
@@ -603,7 +642,7 @@ public sealed class SqlPlusSession
             {
                 case Table t:
                     if (!Server.HasObjectPriv(Session.Container, Session.UserName, t, "SELECT")) break;
-                    return SqlPlusFormatter.FormatDescribe(t.VisibleColumns.Select(c => (c.Name, !c.Nullable, c.Type.Display() + (c.Domain != null ? "" : ""))));
+                    return SqlPlusFormatter.FormatDescribe(t.VisibleColumns.Select(c => (c.Name, !c.Nullable, c.Type.Display() + (c.Domain != null ? $" {c.DomainOwner}.{c.Domain}" : ""))));
                 case View v:
                 {
                     var rs = v.IsDuality ? new ResultSet { Names = { "DATA" }, Types = { DataType.Json } } : ex.RunQuery(v.Query, null);
@@ -746,7 +785,7 @@ public sealed class SqlPlusSession
             rs.Rows.Add(new[] { Session.BindVars.GetValueOrDefault(n) });
             var saveFb = Settings.Feedback;
             Settings.Feedback = 0;
-            sb.Append(SqlPlusFormatter.FormatQuery(rs, Settings, Session).TrimEnd('\n') + "\n");
+            sb.Append(SqlPlusFormatter.FormatQuery(rs, Settings, Session));
             Settings.Feedback = saveFb;
         }
         return sb.ToString();

@@ -61,42 +61,55 @@ public sealed class LabContext
         return results;
     }
 
-    /// <summary>行頭の「B>」「RMAN>」「!」で送り先を分ける。PL/SQL ブロックは / まで 1 つにまとめる。</summary>
+    /// <summary>
+    /// 行頭の「B>」「RMAN>」「!」で送り先を分け、同じ送り先の連続した行を SQL*Plus と同じ規則で
+    /// 1 コマンドずつに分割する(複数行の SQL や PL/SQL ブロックも 1 つにまとまる)。
+    /// </summary>
     public static List<string> SplitScript(string script)
     {
         var chunks = new List<string>();
         var lines = script.Replace("\r", "").Split('\n');
+        string curTarget = null;
         var buf = new StringBuilder();
-        string prefix = null;
-        bool inBlock = false;
+        void Flush()
+        {
+            if (curTarget == null || buf.Length == 0) { buf.Clear(); return; }
+            var prefix = curTarget == "A" ? "" : curTarget + "> ";
+            foreach (var cmd in SqlPlusSession.SplitCommands(buf.ToString()))
+            {
+                var c = cmd.Length > 0 && cmd[0] == '\u0001' ? cmd.Substring(1) : cmd;
+                // PL/SQL ブロックは / を付け直して、単独で送っても実行されるようにする
+                if (Regex.IsMatch(c.TrimStart(), @"^(declare|begin|create\s+(or\s+replace\s+)?(procedure|function|trigger))\b", RegexOptions.IgnoreCase)) c += "\n/";
+                chunks.Add(prefix + c);
+            }
+            buf.Clear();
+        }
         foreach (var raw in lines)
         {
             var line = raw.TrimEnd();
-            if (!inBlock)
+            if (line.Trim().Length == 0) continue;
+            var (t, body) = ParseTarget(line);
+            // B> などの記号がない行は、直前の送り先の続き(PL/SQL の本文など)として扱う
+            bool explicitTarget = line.StartsWith("B>", StringComparison.Ordinal) || line.StartsWith("A>", StringComparison.Ordinal) || line.StartsWith("RMAN>", StringComparison.Ordinal) || line.StartsWith("!", StringComparison.Ordinal);
+            if (!explicitTarget) t = curTarget == "B" && buf.Length > 0 && !EndsComplete(buf.ToString()) ? "B" : "A";
+            if (t is "!" or "RMAN")
             {
-                if (line.Trim().Length == 0) continue;
-                var (t, body) = ParseTarget(line);
-                prefix = t == "A" ? "" : (t == "!" ? "!" : t + "> ");
-                if (t == "!" || t == "RMAN") { chunks.Add(prefix + body); continue; }
-                var bt = body.TrimStart();
-                bool plsql = Regex.IsMatch(bt, @"^(declare|begin|create\s+(or\s+replace\s+)?(procedure|function|trigger))\b", RegexOptions.IgnoreCase);
-                if (plsql) { inBlock = true; buf.Clear(); buf.Append(body).Append('\n'); continue; }
-                chunks.Add(prefix + body);
+                Flush();
+                curTarget = null;
+                chunks.Add((t == "!" ? "!" : "RMAN> ") + body);
                 continue;
             }
-            // PL/SQL ブロックの続き(行頭の送り先記号は省略可)
-            var content = line;
-            var m = Regex.Match(line, @"^(B|RMAN)>\s?");
-            if (m.Success) content = line.Substring(m.Length);
-            buf.Append(content).Append('\n');
-            if (content.Trim() == "/")
-            {
-                chunks.Add(prefix + buf.ToString().TrimEnd('\n'));
-                inBlock = false;
-            }
+            if (t != curTarget) { Flush(); curTarget = t; }
+            buf.Append(body).Append('\n');
         }
-        if (inBlock && buf.Length > 0) chunks.Add(prefix + buf.ToString().TrimEnd('\n') + "\n/");
+        Flush();
         return chunks;
+    }
+
+    static bool EndsComplete(string s)
+    {
+        var t = s.TrimEnd();
+        return t.EndsWith(";") && !Regex.IsMatch(t, @"^\s*(declare|begin|create\s+(or\s+replace\s+)?(procedure|function|trigger))\b", RegexOptions.IgnoreCase) || t.EndsWith("\n/");
     }
 
     public static (string Target, string Command) ParseTarget(string line)

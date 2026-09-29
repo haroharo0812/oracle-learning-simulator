@@ -36,7 +36,7 @@ begin
   select sal into v from scott.emp;
 end;
 /");
-        Assert.Contains("ORA-01422: exact fetch returns more than requested number of rows\nORA-06512: at line 4", err);
+        Assert.Contains("ORA-01422: exact fetch returned more than the requested number of rows (1)\nHelp: https://docs.oracle.com/error-help/db/ora-01422/", err);
         Assert.StartsWith("declare\n*\nERROR at line 1:", err);
     }
 
@@ -258,6 +258,15 @@ end;
             sim.Ok($"insert into docs values ({id}, '{t}', vector_embedding(demo_model using '{t}' as data));");
         var rows = sim.Rows("select id, txt from docs order by vector_distance(emb, vector_embedding(demo_model using '犬と猫' as data), cosine) fetch first 2 rows only;");
         Assert.Equal(new[] { 1m, 4m }.OrderBy(x => x), rows.Select(r => (decimal)r[0]).OrderBy(x => x));
+        // Free の既定(VECTOR_MEMORY_SIZE=0)では HNSW 索引を作れない(実機で確認済み)
+        sim.Fail("create vector index docs_hnsw on docs(emb) organization inmemory neighbor graph distance cosine with target accuracy 95;", 51962);
+        sim.Ok("alter session set container = cdb$root;");
+        sim.Fail("alter system set vector_memory_size = 256M scope=both;", 2097);
+        sim.Ok("alter system set vector_memory_size = 256M scope=spfile;");
+        sim.Run("shutdown immediate");
+        Assert.Contains("Vector Memory Area        268435456 bytes", sim.Run("startup"));
+        sim.Ok("alter session set container = freepdb1;");
+        sim.Ok("alter session set current_schema = scott;");
         sim.Ok("create vector index docs_hnsw on docs(emb) organization inmemory neighbor graph distance cosine with target accuracy 95;");
         sim.Ok("explain plan for select id from docs order by vector_distance(emb, to_vector('[1,0,0,0,0,0,0,0]'), cosine) fetch approx first 3 rows only;");
         var plan = string.Join("\n", sim.Rows("select * from table(dbms_xplan.display);").Select(r => r[0]));
@@ -300,7 +309,7 @@ from dept d with insert update delete;"));
         sim.Ok("create domain email_d as varchar2(100) constraint email_chk check (regexp_like(value, '^[^@]+@[^@]+$')) annotations (description 'メールアドレス');");
         sim.Ok("create table cust (id number, mail domain email_d annotations (pii 'yes'));");
         sim.Ok("insert into cust values (1, 'a@example.com');");
-        sim.Fail("insert into cust values (2, 'not-an-email');", 2290);
+        sim.Fail("insert into cust values (2, 'not-an-email');", 11534);
         Assert.Contains("VARCHAR2(100)", sim.Run("desc cust"));
     }
 
